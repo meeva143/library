@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <title>Library Management System</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: whitesmoke;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        h1 {
+            text-align: center;
+            color: darkblue;
+        }
+
+        input, select {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid lightgray;
+            border-radius: 5px;
+        }
+
+        button {
+            background: royalblue;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background: royalblue;
+            color: white;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid lightgray;
+        }
+
+        .delete {
+            background: crimson;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Library Management System</h1>
+
+    <h2>Kitab əlavə et</h2>
+
+    <input id="title" placeholder="Kitabın adı">
+    <input id="author" placeholder="Müəllif">
+    <input id="isbn" placeholder="ISBN">
+    <input id="pages" type="number" placeholder="Səhifə sayı">
+
+    <select id="available">
+        <option value="true">Mövcuddur</option>
+        <option value="false">Mövcud deyil</option>
+    </select>
+
+    <button onclick="addBook()">Əlavə et</button>
+
+    <h2>Kitabların siyahısı</h2>
+
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Kitabın adı</th>
+            <th>Müəllif</th>
+            <th>ISBN</th>
+            <th>Səhifə</th>
+            <th>Status</th>
+            <th>Əməliyyat</th>
+        </tr>
+        </thead>
+
+        <tbody id="bookList"></tbody>
+    </table>
+
+</div>
+
+<script>
+    async function loadBooks() {
+        const response = await fetch("/books");
+        const books = await response.json();
+
+        const list = document.getElementById("bookList");
+        list.innerHTML = "";
+
+        books.forEach(book => {
+            const row = list.insertRow();
+
+            row.insertCell().textContent = book.id;
+            row.insertCell().textContent = book.title;
+            row.insertCell().textContent = book.author;
+            row.insertCell().textContent = book.isbn;
+            row.insertCell().textContent = book.pages;
+
+            row.insertCell().textContent =
+                book.available ? "Mövcuddur" : "Mövcud deyil";
+
+            const button = document.createElement("button");
+            button.textContent = "Sil";
+            button.className = "delete";
+            button.onclick = () => deleteBook(book.id);
+
+            row.insertCell().appendChild(button);
+        });
+    }
+
+    async function addBook() {
+        const book = {
+            title: document.getElementById("title").value,
+            author: document.getElementById("author").value,
+            isbn: document.getElementById("isbn").value,
+            pages: Number(document.getElementById("pages").value),
+            available: document.getElementById("available").value === "true"
+        };
+
+        const response = await fetch("/books", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(book)
+        });
+
+        if (!response.ok) {
+            alert("Kitab əlavə edilmədi!");
+            return;
+        }
+
+        document.getElementById("title").value = "";
+        document.getElementById("author").value = "";
+        document.getElementById("isbn").value = "";
+        document.getElementById("pages").value = "";
+
+        loadBooks();
+    }
+
+    async function deleteBook(id) {
+        const response = await fetch("/books/" + id, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            alert("Kitab silinmədi!");
+            return;
+        }
+
+        loadBooks();
+    }
+
+    loadBooks();
+</script>
+
+</body>
+</html>
